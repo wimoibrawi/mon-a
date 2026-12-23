@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sorry Teddy · For You</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #100b1a; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .replay { position: fixed; z-index: 2; right: 16px; bottom: 16px; border: 1px solid #ffffff55; border-radius: 999px; background: #24182bcc; color: white; padding: 9px 15px; font: 600 13px system-ui; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <button class="replay" id="replay">Replay</button>
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    const phrases = ['sorry', 'معذرة', 'désolé', 'lo siento', 'maaf', 'क्षमा', 'দুঃখিত', 'மன்னிக்கவும்', 'ごめん', 'sorry'];
+    let start = performance.now();
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = innerWidth * dpr;
+      canvas.height = innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    addEventListener('resize', resize);
+    resize();
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.fill();
+    }
+
+    function heart(x, y, s) {
+      ctx.beginPath();
+      ctx.moveTo(x, y + s * .35);
+      ctx.bezierCurveTo(x, y, x - s * .5, y, x - s * .5, y + s * .35);
+      ctx.bezierCurveTo(x - s * .5, y + s * .75, x, y + s, x, y + s * 1.12);
+      ctx.bezierCurveTo(x, y + s, x + s * .5, y + s * .75, x + s * .5, y + s * .35);
+      ctx.bezierCurveTo(x + s * .5, y, x, y, x, y + s * .35);
+      ctx.fill();
+    }
+
+    function draw(now) {
+      const w = innerWidth, h = innerHeight;
+      const t = Math.min(1, (now - start) / 6500);
+      const cx = w / 2, ground = h * .82;
+      const scale = Math.min(w / 760, h / 820);
+      ctx.clearRect(0, 0, w, h);
+      const gradient = ctx.createRadialGradient(cx, h * .45, 20, cx, h * .45, Math.max(w, h) * .75);
+      gradient.addColorStop(0, '#35214c');
+      gradient.addColorStop(1, '#100b1a');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(cx, ground);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = t;
+
+      ctx.fillStyle = '#a87d64';
+      ctx.beginPath(); ctx.arc(-92, -315, 72, 0, Math.PI * 2); ctx.arc(92, -315, 72, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -300, 118, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, -52, 155, 190, 0, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#5b3d34';
+      ctx.beginPath(); ctx.arc(-42, -325, 8, 0, Math.PI * 2); ctx.arc(42, -325, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, -292, 24, 18, 0, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#8f664f';
+      ctx.beginPath(); ctx.ellipse(-115, -105, 52, 145, -.35, 0, Math.PI * 2); ctx.ellipse(115, -105, 52, 145, .35, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#ef9ab8';
+      heart(0, -105, 92);
+
+      ctx.fillStyle = '#d8c4ff';
+      ctx.font = '700 28px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('FOR YOU', 0, 55);
+
+      ctx.restore();
+
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#d8c4ff';
+      ctx.font = `${Math.max(12, 18 * Math.min(1, scale))}px system-ui`;
+      const visible = Math.floor(t * phrases.length);
+      for (let i = 0; i < visible; i++) {
+        const col = i % 5, row = Math.floor(i / 5);
+        ctx.globalAlpha = .28 + (i / phrases.length) * .72;
+        ctx.fillText(phrases[i], w * (.18 + col * .16), h * .18 + row * 52);
+      }
+      ctx.restore();
+      requestAnimationFrame(draw);
+    }
+    document.getElementById('replay').onclick = () => { start = performance.now(); };
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
