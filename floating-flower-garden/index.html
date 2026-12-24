@@ -6,15 +6,33 @@
 <title>Floating flower garden · @arpita_techai</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: system-ui, sans-serif; }
-  #ui { position: fixed; left: 12px; top: 12px; z-index: 2; display: flex; gap: 8px; }
+  #ui { position: fixed; left: 12px; top: 12px; z-index: 12; display: flex; gap: 8px; flex-wrap: wrap; max-width: calc(100% - 24px); }
   button, label { background: #1b0f1f; color: #ffc6e6; border: 1px solid #5a2b52; border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
   input { display: none; }
   #credit { position: fixed; right: 12px; bottom: 10px; color: #f3dcea; font-size: 12px; opacity: .55; }
+  #opening { position: fixed; z-index: 30; inset: 0; display:grid; place-items:center; background: radial-gradient(circle, #52215e 0%, #070611 68%); opacity:0; pointer-events:none; }
+  #opening.show { animation: opening 4s ease-in-out both; }
+  #opening span { font: 700 clamp(30px,7vw,88px)/1.12 Georgia,serif; color: transparent; background: linear-gradient(90deg,#fff,#ff92cf,#fff1a8,#fff); background-size:300%; -webkit-background-clip:text; background-clip:text; animation: shimmer 2s linear infinite; }
+  #counter,#language { position: fixed; z-index: 12; pointer-events:none; }
+  #counter { right:12px; top:12px; color:#fff; font-size:12px; background:#1b0f1faa; border-radius:999px; padding:5px 9px; }
+  #language { left:50%; bottom:32px; transform:translateX(-50%); color:#fff; background:#1b0f1fcc; border-radius:999px; padding:6px 12px; font-size:12px; opacity:0; transition:.25s; }
+  @keyframes opening { 0%,100% {opacity:0} 12%,78% {opacity:1} }
+  @keyframes shimmer { to {background-position:300%} }
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 </head>
 <body>
-<div id="ui"><button id="replay">🌸 Play again</button><label>📷 Your photo<input id="photo" type="file" accept="image/*"></label></div>
+<div id="ui">
+  <button id="replay">🌸 Play again</button>
+  <label>📷 Your photo<input id="photo" type="file" accept="image/*"></label>
+  <button id="tour">Guided tour: off</button>
+  <button id="cleanup">Background cleanup: off</button>
+  <button id="labels">Language labels: off</button>
+  <button id="exportPng">1080×1920 PNG</button>
+</div>
+<div id="counter">0 / 52</div>
+<div id="language"></div>
+<div id="opening"><span>I love you</span></div>
 <div id="credit">made by @arpita_techai</div>
 <script type="module">
 // Floating flower garden: a heart-shaped meadow under a night sky. Every flower blinks like a fairy light,
@@ -37,9 +55,24 @@ const FLOWER_COLOURS = ['#ff4f8b', '#ffb03a', '#b45cff', '#4f8bff', '#ff7ad9', '
 const RIM_COLOUR = '#ffffff';         // the flowers on the heart's border
 const SPIRAL_TIME = 7;                // seconds for the camera to come down
 const PHOTO_PETALS = 5000;            // petals that build your photo
+const LANGS = [
+  ['I love you','English'],['Je t’aime','French'],['Te amo','Spanish'],['Ti amo','Italian'],['Ich liebe dich','German'],
+  ['Eu te amo','Portuguese'],['Я тебя люблю','Russian'],['أحبك','Arabic'],['Σ’ αγαπώ','Greek'],['Seni seviyorum','Turkish'],
+  ['मैं तुमसे प्यार करती हूँ','Hindi'],['আমি তোমাকে ভালোবাসি','Bengali'],['நான் உன்னை நேசிக்கிறேன்','Tamil'],['నేను నిన్ను ప్రేమిస్తున్నాను','Telugu'],
+  ['ನಾನು ನಿನ್ನ ಪ್ರೇಮಿಸುತ್ತೇನೆ','Kannada'],['മഹബ്ബത്ത്','Malayalam'],['愛してる','Japanese'],['사랑해','Korean'],['我爱你','Chinese'],
+  ['Jeg elsker dig','Danish'],['Jeg elsker deg','Norwegian'],['Jag älskar dig','Swedish'],['Rakastan sinua','Finnish'],
+  ['Miluji tě','Czech'],['Kochać Cię','Polish'],['Te iubesc','Romanian'],['Volim te','Serbian'],['Szeretlek','Hungarian'],
+  ['Ngiyakuthanda','Zulu'],['Nakupenda','Swahili'],['Ek het jou lief','Afrikaans'],['Ik hou van jou','Dutch'],
+  ['T’estimo','Catalan'],['Ma armastan sind','Estonian'],['Mīlu tevi','Latvian'],['Aš tave myliu','Lithuanian'],
+  ['ฉันรักคุณ','Thai'],['Tôi yêu bạn','Vietnamese'],['Aku cinta kamu','Indonesian'],['Saya sayang awak','Malay'],
+  ['Mahal kita','Filipino'],['Ndinokuda','Shona'],['Mo nifẹ rẹ','Yoruba'],['Ina son ki','Hausa'],['Naku penda','Swahili'],
+  ['Te dua','Albanian'],['Ljubim te','Croatian'],['Volim te','Bosnian'],['S’agapo','Greek'],['Mən səni sevirəm','Azerbaijani'],
+  ['Es mīlu tevi','Latvian'],['Te quiero','Spanish']
+];
+let tourEnabled = false, labelsEnabled = false, cleanupEnabled = false, tourIndex = 0;
 
 // ---------------------------------------------------------------- scene
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x02030a); scene.fog = new THREE.FogExp2(0x02030a, 0.035);
@@ -152,11 +185,20 @@ for (let i = 0; i < BUTTERFLIES; i++) {
 }
 
 // ---------------------------------------------------------------- flowers that float into a picture
-let petals = null;
+let petals = null, sourceImage = null;
 function buildPicture(img) {
   if (petals) { scene.remove(petals); petals.geometry.dispose(); }
   const c = document.createElement('canvas'), W = 120, H = Math.round(120 * img.height / img.width), PIC = 6;
   c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H); const px = x.getImageData(0, 0, W, H).data;
+  if (cleanupEnabled) {
+    const corners = [0, (W - 1) * 4, (H - 1) * W * 4, ((H - 1) * W + W - 1) * 4];
+    const base = corners.reduce((a, i) => [a[0] + px[i], a[1] + px[i + 1], a[2] + px[i + 2]], [0,0,0]).map(v => v / corners.length);
+    for (let i = 0; i < px.length; i += 4) {
+      if (Math.abs(px[i] - base[0]) + Math.abs(px[i+1] - base[1]) + Math.abs(px[i+2] - base[2]) < 95) {
+        px[i] = px[i+1] = px[i+2] = 0;
+      }
+    }
+  }
   const p = [], from = [], cl = [], d = [];
   for (let n = 0; n < PHOTO_PETALS; n++) {
     const u = Math.random(), v = Math.random(), i = (Math.floor(v * H) * W + Math.floor(u * W)) * 4;
@@ -185,12 +227,49 @@ function buildPicture(img) {
   scene.add(petals); start = performance.now(); controls.enabled = false;
 }
 document.getElementById('photo').onchange = (e) => {
-  const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => buildPicture(img); img.src = URL.createObjectURL(f);
+  const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { sourceImage = img; buildPicture(img); }; img.src = URL.createObjectURL(f);
 };
 
 // ---------------------------------------------------------------- camera: spiral down from the sky
 let start = performance.now();
-document.getElementById('replay').onclick = () => { start = performance.now(); controls.enabled = false; };
+function showOpening() {
+  const el = document.getElementById('opening');
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+}
+showOpening();
+document.getElementById('replay').onclick = () => { start = performance.now(); controls.enabled = false; showOpening(); };
+document.getElementById('tour').onclick = () => {
+  tourEnabled = !tourEnabled;
+  document.getElementById('tour').textContent = `Guided tour: ${tourEnabled ? 'on' : 'off'}`;
+};
+document.getElementById('cleanup').onclick = () => {
+  cleanupEnabled = !cleanupEnabled;
+  document.getElementById('cleanup').textContent = `Background cleanup: ${cleanupEnabled ? 'on' : 'off'}`;
+  if (sourceImage) buildPicture(sourceImage);
+};
+document.getElementById('labels').onclick = () => {
+  labelsEnabled = !labelsEnabled;
+  document.getElementById('labels').textContent = `Language labels: ${labelsEnabled ? 'on' : 'off'}`;
+  document.getElementById('language').style.opacity = labelsEnabled ? '1' : '0';
+};
+document.getElementById('exportPng').onclick = () => {
+  const oldW = innerWidth, oldH = innerHeight;
+  renderer.setSize(1080, 1920);
+  composer.setSize(1080, 1920);
+  camera.aspect = 1080 / 1920;
+  camera.updateProjectionMatrix();
+  composer.render();
+  const a = document.createElement('a');
+  a.download = 'floating-flower-garden-1080x1920.png';
+  a.href = renderer.domElement.toDataURL('image/png');
+  a.click();
+  renderer.setSize(oldW, oldH);
+  composer.setSize(oldW, oldH);
+  camera.aspect = oldW / oldH;
+  camera.updateProjectionMatrix();
+};
 function cameraAt(t) {
   const k = Math.min(t / SPIRAL_TIME, 1), e = 1 - (1 - k) ** 2.2, a = -Math.PI * 2 * (1 - e);
   const r = 1 + 9 * e, h = 1.2 + 34 * (1 - e) ** 1.5;
@@ -212,6 +291,16 @@ renderer.setAnimationLoop(() => {
     if (petals) { camera.position.set(0, 4, 12); controls.target.set(0, 4, 0); } else controls.target.set(0, 0.4, 0);
     controls.enabled = true;
   }
+  if (tourEnabled) {
+    const a = T * 0.32;
+    camera.position.set(Math.sin(a) * 11, 5 + Math.sin(T * 0.55) * 2.5, Math.cos(a) * 11);
+    camera.lookAt(0, 1, 0);
+  }
+  if (labelsEnabled) {
+    tourIndex = Math.floor(T / 2) % LANGS.length;
+    document.getElementById('language').textContent = `${LANGS[tourIndex][1]} — ${LANGS[tourIndex][0]}`;
+  }
+  document.getElementById('counter').textContent = `${Math.min(LANGS.length, 1 + Math.floor(T / 2))} / ${LANGS.length}`;
   if (petals) petals.material.uniforms.uGo.value = Math.max(0, (t - SPIRAL_TIME) / 3);
   for (const b of bf) {                        // flutter in circles above the garden
     const u = b.userData, a = u.a + T * u.sp;
