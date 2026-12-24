@@ -36,7 +36,7 @@ const BUTTERFLIES = 70;
 const FLOWER_COLOURS = ['#ff4f8b', '#ffb03a', '#b45cff', '#4f8bff', '#ff7ad9', '#fff2c4'];
 const RIM_COLOUR = '#ffffff';         // the flowers on the heart's border
 const SPIRAL_TIME = 7;                // seconds for the camera to come down
-const PHOTO_PETALS = 16000;            // petals that build your photo
+const PHOTO_PETALS = 5000;            // petals that build your photo
 
 // ---------------------------------------------------------------- scene
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -155,7 +155,7 @@ for (let i = 0; i < BUTTERFLIES; i++) {
 let petals = null;
 function buildPicture(img) {
   if (petals) { scene.remove(petals); petals.geometry.dispose(); }
-  const c = document.createElement('canvas'), W = 240, H = Math.round(240 * img.height / img.width), PIC = 6;
+  const c = document.createElement('canvas'), W = 120, H = Math.round(120 * img.height / img.width), PIC = 6;
   c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H); const px = x.getImageData(0, 0, W, H).data;
   const p = [], from = [], cl = [], d = [];
   for (let n = 0; n < PHOTO_PETALS; n++) {
@@ -176,7 +176,7 @@ function buildPicture(img) {
         vec3 P = mix(aFrom + vec3(0., w * 4., 0.), position, w * w);
         P.z += sin(position.x * 1.2 - uTime * 2.) * 0.25 * w;            // the picture floats like a wave
         vec4 mv = modelViewMatrix * vec4(P, 1.); gl_Position = projectionMatrix * mv;
-        gl_PointSize = min(aDat.x * uScale / -mv.z, 22.); vCol = color; vCell = vec2(mod(aDat.y, 2.), floor(aDat.y / 2.));
+        gl_PointSize = min(aDat.x * uScale / -mv.z, 40.); vCol = color; vCell = vec2(mod(aDat.y, 2.), floor(aDat.y / 2.));
       }`,
     fragmentShader: `uniform sampler2D uTex; varying vec3 vCol; varying vec2 vCell;
       void main(){ vec4 t = texture2D(uTex, (vCell + vec2(gl_PointCoord.x, 1. - gl_PointCoord.y)) / 2.); if (t.a < 0.05) discard;
